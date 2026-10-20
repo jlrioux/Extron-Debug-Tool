@@ -85,7 +85,7 @@ import time as _time
 Author: Jean-Luc Rioux
 Company: Valley Communications
 Last Modified Date: 2026-09-08
-Version: 1.10.0.3
+Version: 1.10.0.4
 Minimum Pro Controller FW: 3.10
 Minimum Pro xi Controller FW: 1.09
 
@@ -273,6 +273,8 @@ Changelog:
         - VirtualUI - now checks if object is defined on a panel before doing a 'Set' command, aka 'SetText' to avoid pointless entries in program log.
     v 1.10.0.3 - tools.py modification
         - Fixed Update and Set functions for HTTPModuleWrapper
+    v 1.10.0.4 - tools.py modification
+            - added delete file in all cases where a file operation failed to parse or read.
 """
 
 
@@ -492,6 +494,7 @@ class NonvolatileValues():
             print(err_msg)
             DebugPrint.Print(err_msg)
             _ProgramLog(err_msg)
+            _File.DeleteFile(self.__filename)
 
 
     def AddSyncValuesFunction(self,func):
@@ -621,6 +624,7 @@ class ProgramLogSaver():
             print(err_msg)
             DebugPrint.Print(err_msg)
             _ProgramLog(err_msg)
+            _File.DeleteFile('/ProgramLogs/temp.log')
         return log
 
 
@@ -637,6 +641,7 @@ class ProgramLogSaver():
             print(err_msg)
             DebugPrint.Print(err_msg)
             _ProgramLog(err_msg)
+            _File.DeleteFile(ProgramLogSaver.__filename)
 
     def __savedummyprogramlog():
         try:
@@ -651,6 +656,7 @@ class ProgramLogSaver():
             print(err_msg)
             DebugPrint.Print(err_msg)
             _ProgramLog(err_msg)
+            _File.DeleteFile('/ProgramLogs/temp.log')
 
 
     def __checkprogramlog(timer,count):
@@ -779,6 +785,7 @@ class DebugFileLogSaver():
                         print(err_msg)
                         DebugPrint.Print(err_msg)
                         _ProgramLog(err_msg)
+                        _File.DeleteFile(filename)
                     print('DebugFileLogSaver:added {} logs to file:{}'.format(len(DebugFileLogSaver.__cur_logs),filename))
                     DebugFileLogSaver.__cur_logs = [DebugFileLogSaver.__init_log]
     __save_wait = _Wait(1,__checklogloop)
@@ -5611,6 +5618,7 @@ class ProcessorDeviceWrapper(DebugServer):
             print(err_msg)
             DebugPrint.Print(err_msg)
             _ProgramLog(err_msg)
+            _File.DeleteFile(filename)
 
 
     def __printToLog(self,device,message_type,data):
