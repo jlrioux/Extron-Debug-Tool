@@ -1315,6 +1315,7 @@ class ProgramDebuggerClass():
             'Dante':self.__frame_device_commands_for_modules,
             'SSH':self.__frame_device_commands_for_modules,
             'SPI':self.__frame_device_commands_for_modules,
+            'SummitConnect':self.__frame_device_commands_for_modules,
             'PoE':self.__frame_device_commands_for_poe,
             'Relay':self.__frame_device_commands_for_relay,
             'SW Power':self.__frame_device_commands_for_sw_power,
@@ -2455,6 +2456,10 @@ class ProgramDebuggerClass():
                 self.Show(self.__frame_device_reinit)
                 self.__lbl_device_comm_detail3.config(text= ' DanteDomainManager: {} '.format(conn_details['dantedomainmanager']))
                 self.__lbl_device_comm_detail4.config(text= ' Domain: {} '.format(conn_details['domain']))
+            elif dtype == 'SummitConnect':
+                self.Show(self.__frame_device_reinit)
+                self.__lbl_device_comm_detail3.config(text= ' Port: {} '.format(conn_details['port']))
+                self.__lbl_device_comm_detail4.config(text= ' Listening Port: {} '.format(conn_details['serviceport']))
             elif dtype == 'Circuit Breaker':
                 self.__lbl_device_comm_detail3.config(text= ' Port: {} '.format(conn_details['port']))
             elif dtype == 'Contact':
@@ -2690,7 +2695,7 @@ class ProgramDebuggerClass():
                     self.__device_tree.insert('System','end',str(i),text=self.device_info[str(i)]['name'])
                     self.__device_tree.insert(str(i),'end','{}_{}'.format(str(i),'Commands'),text='Commands')
                     self.__device_tree.insert(str(i),'end','{}_{}'.format(str(i),'Events'),text='Events')
-                    if self.device_info[str(i)]['type'] in ['Serial','Ethernet','SerialOverEthernet','SSH','Dante','SPI']:
+                    if self.device_info[str(i)]['type'] in ['Serial','Ethernet','SerialOverEthernet','SSH','Dante','SPI','SummitConnect']:
                         self.__device_tree.insert(str(i),'end','{}_{}'.format(str(i),'FromDevice'),text='Strings From Device')
                         self.__device_tree.insert(str(i),'end','{}_{}'.format(str(i),'ToDevice'),text='Strings To Device')
 

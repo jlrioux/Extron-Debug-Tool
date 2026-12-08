@@ -1,11 +1,11 @@
 '''
-Version: 1.10.0.2
+Version: 1.10.1.0
 
 Python Version 3.10
 
 Created By: Jean-Luc Rioux
 
-Last Modified: 2026-06-18
+Last Modified: 2026-12-08
 
 Description: Provides debugging solutions to Extron control system programs that have implemented the various wrapper classes located in tools.py
 

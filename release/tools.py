@@ -71,6 +71,7 @@ from extronlib.interface import (CircuitBreakerInterface as _CircuitBreakerInter
 if sys_is_xi:
     from extronlib.ui import StreamSource as _StreamSource
     from extronlib.ui import Video as _Video
+    from extronlib.software import SummitConnect as _SummitConnect
 from extronlib.ui import Button as _Button, Knob as _Knob, Label as _Label, Level as _Level, Slider as _Slider
 from extronlib.system import Timer as _Timer, Wait as _Wait, File as _File, SaveProgramLog as _SaveProgramLog, ProgramLog as _ProgramLog,Ping as _Ping
 from datetime import datetime as _datetime
@@ -275,6 +276,8 @@ Changelog:
         - Fixed Update and Set functions for HTTPModuleWrapper
     v 1.10.0.4 - tools.py modification
             - added delete file in all cases where a file operation failed to parse or read.
+    v 1.10.1.0 - tools.py modification
+            - added SummitConnectModuleWrapper.
 """
 
 
@@ -1115,6 +1118,13 @@ class DebugServer():
                 result[key]['communication']['port'] = str(interface.IPPort)
                 result[key]['communication']['serviceport'] = str(interface.ServicePort)
                 result[key]['communication']['credentials'] = str(interface.Credentials)
+            elif comm_type in ['SummitConnect']:
+                result[key]['status'] = instances[key]['instance'].device.Commands
+                result[key]['communication']['host'] = instances[key]['instance'].GetHostname()
+                result[key]['communication']['mode'] = str('UDP')
+                result[key]['communication']['port'] = str(interface.IPPort)
+                result[key]['communication']['serviceport'] = interface.ListeningPort
+                result[key]['communication']['credentials'] = str(None)
             elif comm_type in ['Dante']:
                 result[key]['status'] = instances[key]['instance'].device.Commands
                 result[key]['communication']['host'] = str(interface.DeviceName)
@@ -1318,7 +1328,7 @@ class DebugServer():
         for device_key in __class__.__gve_data:
             key_parts = device_key.split(':')
             #_ProgramLog('GVE: key part[0]:{} match:{}'.format(key_parts[0],friendly_name == key_parts[0]))
-            is_module = instance_type in ['Ethernet','SSH','Serial','SerialOverEthernet','Dante']
+            is_module = instance_type in ['Ethernet','SSH','Serial','SerialOverEthernet','Dante','SummitConnect']
             if friendly_name == key_parts[0]:
                 gve_data = __class__.__gve_data[device_key]
                 if hasattr(instance,'Commands'):commands = instance.Commands
@@ -1581,7 +1591,6 @@ class __InterfaceWrapper(DebugServer):
             self.__friendly_name = '{}: {}'.format(self.__interface_type,self.__listening_port)
 
         self.EnableFileLogging = True
-
         mod = self.device_module
         self.__interface = interface
         if connectiontype != 'HTTP':
@@ -1592,11 +1601,14 @@ class __InterfaceWrapper(DebugServer):
                         conntype = 'Ethernet'
                     if connectiontype == 'SSH':
                         conntype = 'Ethernet'
+                    if connectiontype == 'SummitConnect':
+                        conntype = 'Ethernet'
                     self.ConnectionType = conntype
                     mod.__init__(self)
             self.device = devclass()
             self.device.Send = self.Send
-            self.device.SendAndWait = self.SendAndWait
+            if connectiontype != 'SummitConnect':
+                self.device.SendAndWait = self.SendAndWait
         else:
             class devclass(mod):
                 def __init__(self,ipAddress, port, deviceUsername=None, devicePassword=None, Model=None):
@@ -1623,7 +1635,7 @@ class __InterfaceWrapper(DebugServer):
                 self.device.Models[Model]()
         self.device.OnDisconnected()
         self._InterfaceWrapper__startInterfaceEvents()
-        if self.__interface_type in ['Ethernet','SerialOverEthernet','SSH','Dante']:
+        if self.__interface_type in ['Ethernet','SerialOverEthernet','SSH','Dante','SummitConnect']:
             self._InterfaceWrapper__startNetworkInterfaceEvents()
         if self.__interface_type in ['SPI']:
             self._InterfaceWrapper__startSPIInterfaceEvents()
@@ -1862,7 +1874,7 @@ class __InterfaceWrapper(DebugServer):
             self.__printToLog(self.__friendly_name,'Command','Connect')
             result = 'command: Module({}) ~ Connect Error : No Interface Defined'.format(self.__friendly_name)
             if self.__interface:
-                result = self.__interface.Connect(timeout,self.__friendly_name)
+                result = self.__interface.Connect(timeout)
             self.__print_to_trace(result)
             return result
     def OnConnected(self):
@@ -2256,6 +2268,28 @@ class EthernetModuleWrapper(__InterfaceWrapper):
                 return result
         interface = EthernetClass(Hostname, IPPort, Protocol, ServicePort)
         self._InterfaceWrapper__fn_device_init('Ethernet',interface)
+class SummitConnectModuleWrapper(__InterfaceWrapper):
+    def Create_Device(self, Hostname, IPPort, Protocol='UDP', ServicePort=0, Model=None):
+        self._InterfaceWrapper__interface_type = 'SummitConnect'
+        self._InterfaceWrapper__model = Model
+        self._InterfaceWrapper__hostname = Hostname
+        class SummitConnectClass(_SummitConnect):
+            def __init__(self, Hostname, IPPort, Protocol='UDP', ServicePort=0, Model=None):
+                _SummitConnect.__init__(self, Hostname, IPPort)
+            def Error(self, message):
+                portInfo = 'IP Address/Host: {0}:{1}'.format(self.Hostname, self.IPPort)
+                print('Module: {}'.format(__name__), portInfo, 'Error Message: {}'.format(message[0]), sep='\r\n')
+            def Discard(self, message):
+                self.Error([message])
+            def Disconnect(self):
+                _SummitConnect.Disconnect(self)
+        self.__interface = SummitConnectClass(Hostname, IPPort)
+        self._InterfaceWrapper__fn_device_init('SummitConnect',self.__interface)
+    def SetListeningPorts(self,portList=None):
+        return self.__interface.SetListeningPorts(portList)
+    @property
+    def ListeningPort(self):
+        return self.__interface.ListeningPort
 class DanteModuleWrapper(__InterfaceWrapper):
     def Create_Device(self, DeviceName, Protocol='Extron', DanteDomainManager=None, Domain=None, Model=None):
         self._InterfaceWrapper__interface_type = 'Dante'
